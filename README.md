@@ -466,6 +466,6 @@ Ouce/
 
 <br>
 
-<img src="https://img.shields.io/badge/Impulsionado_por-Inovidable_Labs-4000FF?style=for-the-badge&labelColor=0B0B0B" alt="Impulsionado por Inovidable Labs">
+
 
 </div>
