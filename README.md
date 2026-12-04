@@ -15,7 +15,7 @@
 <img src="https://img.shields.io/badge/licen%C3%A7a-PolyForm_Noncommercial_1.0.0-4000ff?style=flat-square&labelColor=0B0B0B" alt="licença: PolyForm Noncommercial 1.0.0">
 </p>
 
-<p>Player de música no navegador com slowed, reverb e speed up em tempo real.<br>Cada pessoa guarda a própria biblioteca, monta playlists e pode publicar faixas para qualquer um ouvir.</p>
+<p>Player de música no navegador com slowed, reverb e speed up em tempo real.</p>
 
 </div>
 
@@ -30,7 +30,7 @@
 
 <div align="center">
 
-Requer Node.js 20+ (só para servir os arquivos) e um projeto no [Supabase](https://supabase.com).
+Requer Node.js 20+ e um projeto no [Supabase](https://supabase.com). Não há dependências: tudo é HTML, CSS e módulos ES puros.
 
 <div align="left">
 
@@ -40,8 +40,6 @@ cd Ouce
 ```
 
 </div>
-
-Não há dependências para instalar. Tudo é HTML, CSS e módulos ES puros.
 
 </div>
 
@@ -56,22 +54,15 @@ Não há dependências para instalar. Tudo é HTML, CSS e módulos ES puros.
 
 <div align="center">
 
-Edite `app/js/config.js` (o modelo está em `app/js/config.example.js`):
+Edite `app/js/config.js` (modelo em `app/js/config.example.js`).
 
-| Variável | Obrigatória | Padrão |
-|---|---|---|
-| `supabaseUrl` | Sim | nenhum |
-| `supabaseAnonKey` | Sim | nenhum |
-| `bucket` | Não | `audio` |
+<img src="docs/readme/tables/config.svg" width="791" alt="Tabela Variáveis do config.js: supabaseUrl | Sim | nenhum; supabaseAnonKey | Sim | nenhum; bucket | Não | audio">
 
-> [!IMPORTANT]
-> Rode `supabase/schema.sql` no SQL Editor do seu projeto antes de abrir o site. Sem ele não existem as tabelas, o bucket nem as políticas, e login, histórico, playlists e biblioteca pública não funcionam.
->
-> Se o seu banco já existe de antes, rode só `supabase/playlists-publicas.sql`: ele cria os perfis (`@username`) e as playlists públicas e pode ser repetido sem problema. Sem ele o app continua funcionando, mas o username e as playlists públicas não.
+Antes de abrir o site, rode o SQL no Supabase:
 
-A chave `anon` é pública por natureza: ela vai para o navegador de qualquer jeito, por isso o `config.js` é versionado e a Vercel consegue publicá-lo. Quem protege os dados são as políticas de RLS do `schema.sql`. Nunca use a chave `service_role` aqui.
+<img src="docs/readme/tables/sql.svg" width="791" alt="Tabela Arquivos SQL do Supabase: supabase/schema.sql | Banco novo: tabelas, bucket e políticas (RLS); supabase/playlists-publicas.sql | Banco que já existe: perfis (@username) e playlists públicas. Pode repetir">
 
-O schema foi reconstruído a partir de como o código usa as tabelas. Se você já tem um banco rodando, confira os tipos das colunas antes de aplicar.
+A chave `anon` é pública: quem protege os dados são as políticas RLS. Nunca use a `service_role` aqui.
 
 </div>
 
@@ -95,7 +86,7 @@ npm run dev:site   # página de info em http://localhost:3001
 
 </div>
 
-Abrir o `index.html` direto pelo explorador de arquivos não funciona, porque o player usa módulos ES e o navegador bloqueia imports em `file://`.
+Abrir o `index.html` direto pelo explorador de arquivos não funciona: o player usa módulos ES.
 
 </div>
 
@@ -110,26 +101,13 @@ Abrir o `index.html` direto pelo explorador de arquivos não funciona, porque o 
 
 <div align="center">
 
-O repositório tem duas pastas publicáveis, cada uma em um projeto da Vercel (Framework Preset `Other`, sem build):
+Duas pastas publicáveis, cada uma em um projeto da Vercel (preset `Other`, sem build).
 
-| Projeto | Root Directory | Domínio |
-|---|---|---|
-| Página de info | `site` | `ouce.site` (e `www.ouce.site` redirecionando) |
-| Player | `app` | `app.ouce.site` |
+<img src="docs/readme/tables/vercel.svg" width="791" alt="Tabela Projetos na Vercel: Página de info | site | ouce.site; Player | app | app.ouce.site">
 
-DNS na Hostinger (Domínios, DNS / Servidores de nomes):
+<img src="docs/readme/tables/dns.svg" width="791" alt="Tabela DNS na Hostinger: A | @ | 76.76.21.21; CNAME | app | valor mostrado pela Vercel; CNAME | www | valor mostrado pela Vercel">
 
-| Tipo | Nome | Valor |
-|---|---|---|
-| A | `@` | `76.76.21.21` |
-| CNAME | `app` | valor exibido pela Vercel no domínio |
-| CNAME | `www` | valor exibido pela Vercel no domínio |
-
-Apague antes os registros A, AAAA e o `www` padrão que a Hostinger cria. No Supabase, em Authentication, URL Configuration, use `https://app.ouce.site` como Site URL e `https://app.ouce.site/**` em Redirect URLs.
-
-Para aparecer no Google, adicione `ouce.site` como propriedade de domínio no Search Console (a verificação é um registro TXT no DNS da Hostinger) e envie o sitemap `https://ouce.site/sitemap.xml`.
-
-Depois de publicar uma mudança de visual e não ver diferença, faça um recarregamento forçado (`Ctrl+Shift+R`). Os CSS dos temas têm `?v=` no link do `index.html`; suba o número quando mudar um deles.
+<img src="docs/readme/tables/depois.svg" width="791" alt="Tabela Depois de publicar: Hostinger | Apague antes os registros A, AAAA e o www padrão; Supabase | Site URL https://app.ouce.site e Redirect URLs https://app.ouce.site/**; Google | Search Console (TXT no DNS) e o sitemap https://ouce.site/sitemap.xml; Cache | Ctrl+Shift+R; suba o ?v= do CSS no index.html quando mudar um tema">
 
 </div>
 
@@ -144,45 +122,7 @@ Depois de publicar uma mudança de visual e não ver diferença, faça um recarr
 
 <div align="center">
 
-Slowed, speed up, reverb e grave ajustáveis na hora, com presets
-
-Vinil que gira junto com a velocidade e, atrás de tudo, uma linha de barras que reage ao áudio, com uma luz bem leve na cor do tema embaixo
-
-O reverb aparece como discos empilhados atrás do vinil: quanto mais reverb, mais ecos
-
-Capa em 3D com espessura e vinil que sai por trás; o cartão inclina ao passar o mouse
-
-Modo foco com cartão largo, detalhes na cor do tema e painel de efeitos flutuante
-
-Três temas: Padrão, Liquid Glass e Frutiger Aero, escolhidos em Configurações
-
-Modo editor no player: título, artista, capa (inclusive GIF) e som só mudam quando você salva
-
-Etiqueta embaixo do artista mostrando de onde a música está tocando: Biblioteca, Histórico ou Playlist com o nome
-
-Capa automática da biblioteca do Ouce para músicas sem capa embutida
-
-Download da música já editada, em WAV, com os efeitos aplicados
-
-Extração de áudio de vídeos (MP4, WebM, MOV e outros que o navegador abra)
-
-Editor de corte com forma de onda: mantém ou remove um trecho
-
-A cor do site acompanha a capa da música, ou fica na cor que você escolher em hex
-
-Histórico, playlists e biblioteca pública com login
-
-Username (`@nome`) em cada conta, escolhido no cadastro; o login aceita e-mail ou username
-
-Cadastro com confirmação de senha (mínimo de 6 caracteres), olho para ver a senha e captcha
-
-Playlists públicas: qualquer pessoa pode postar uma playlist na biblioteca, com capa, nome, autor e número de faixas
-
-Busca na biblioteca com sugestões enquanto digita (ignora acentos, aceita pequenos erros de digitação, destaca o trecho encontrado) e filtros por Slowed, Speed up, Reverb e Grave
-
-Upload por clique ou arrastando arquivos, com capa lida direto do arquivo (MP3 em ID3v2.2, v2.3 e v2.4, FLAC e M4A)
-
-Layout para desktop e celular
+<img src="docs/readme/tables/recursos.svg" width="791" alt="Tabela Recursos do Ouce: Som | Slowed, speed up, reverb e grave em tempo real, com presets; Visual | Vinil que gira com a velocidade, barras que reagem ao áudio, capa em 3D e modo foco; Temas | Padrão, Liquid Glass e Frutiger Aero; Edição | Modo editor, corte com forma de onda, áudio extraído de vídeo e download em WAV; Biblioteca | Histórico, playlists e biblioteca pública, com busca que perdoa erros e filtros; Conta | Username, login por e-mail ou username e captcha; Capas | Lidas do arquivo (MP3, FLAC, M4A), GIF ou automáticas do Ouce; Celular | Modo leve, tela de bloqueio e layout próprio">
 
 </div>
 
@@ -197,19 +137,9 @@ Layout para desktop e celular
 
 <div align="center">
 
-Em Configurações, na seção Tema. A escolha fica no `localStorage` (`ouce_style`) e é aplicada antes da página aparecer, sem piscar o tema antigo. Os temas só mudam o visual: nenhum deles move ou redimensiona elementos.
+Em Configurações, na seção Tema. Os temas só mudam o visual, nunca a posição dos elementos.
 
-| Tema | Arquivo | Como é |
-|---|---|---|
-| Padrão | `css/tokens.css` e demais | Escuro, com a cor da capa |
-| Liquid Glass | `css/glass.css` | Vidro quase transparente com a cor da capa ao fundo. O reflexo e a borda iluminada dos painéis seguem a luz do mouse (`js/light.js`); no modo leve (celular) a luz fica parada |
-| Frutiger Aero | `css/aero.css` | Céu e água desfocados ao fundo (`assets/aero/bg.jpg`), vidro com gloss, botões em forma de bolha e ícones no lugar das capas |
-
-No Frutiger Aero a paleta é fixa (azul e verde-água, com um verde de folha no botão de tocar). A cor da capa e a cor personalizada ficam desligadas, e a seção de cor some das configurações. Ao voltar para outro tema, a cor da capa volta.
-
-As capas viram ícones de vidro desenhados em SVG (`js/aero-icons.js`). O ícone é fixo para cada música: vem de palavras do título ou do artista (por exemplo, "love" vira coração e "night" vira lua) e, sem nenhuma palavra reconhecida, usa um ícone neutro escolhido pelo nome. As capas reais e os GIFs continuam guardados e voltam ao trocar de tema.
-
-Para trocar a foto de fundo do Frutiger Aero, substitua `app/assets/aero/bg.jpg`. Uma imagem em 1920x1080 e até uns 200 KB é suficiente, porque ela aparece desfocada.
+<img src="docs/readme/tables/temas.svg" width="791" alt="Tabela Temas do Ouce: Padrão | css/tokens.css | Escuro, com a cor da capa; Liquid Glass | css/glass.css | Vidro transparente; o reflexo segue a luz do mouse; Frutiger Aero | css/aero.css | Céu e água desfocados, gloss, ícones no lugar das capas e paleta fixa">
 
 </div>
 
@@ -224,15 +154,7 @@ Para trocar a foto de fundo do Frutiger Aero, substitua `app/assets/aero/bg.jpg`
 
 <div align="center">
 
-**Modo leve** (`js/perf.js` e `css/lite.css`): liga sozinho em tela pequena, aparelho de toque, pouca memória (4 GB ou menos), poucos núcleos ou economia de dados. Em Configurações há uma chave para ligar ou desligar à mão, e essa escolha vale mais que a automática. Ele diminui o desfoque, tira animações, reduz o vinil a uma camada de eco, limita as barras de fundo a ~30 quadros por segundo e encurta o reverb (1,6 s em vez de 3 s).
-
-**Áudio** (`js/engine.js`): o contexto de áudio usa `latencyHint: 'playback'` (buffers maiores, menos estalos), o reverb só entra no grafo quando há reverb (sem ele a convolução não gasta processador), o contexto volta a tocar sozinho depois de uma interrupção do iOS (ligação, tela bloqueada) e `navigator.audioSession` fica em `playback`, para o som não ser calado pela chave de silêncio do iPhone.
-
-**Primeiro toque:** celular só deixa o áudio tocar depois de um toque. O Ouce "libera" o áudio no primeiro toque na tela, então a música toca sozinha depois de baixar o arquivo ou ao passar para a próxima. Se o navegador ainda bloquear, aparece um aviso em vez de ficar mudo.
-
-**Tela de bloqueio:** play, pausa, anterior, próxima, avançar, voltar e a barra de progresso funcionam pela Media Session.
-
-**Temas de vidro:** o fundo do Liquid Glass é parado e o do Frutiger Aero é uma imagem já desfocada (`assets/aero/bg.jpg`, e `bg-m.jpg` menor para o celular). O cartão do player, o mini player e o aviso não usam `backdrop-filter`, porque o vinil girando dentro de um painel com desfoque obriga a GPU a refazer o desfoque a cada quadro.
+<img src="docs/readme/tables/desempenho.svg" width="791" alt="Tabela Desempenho e áudio no celular: Modo leve | Liga sozinho em tela pequena, toque ou pouca memória: menos blur e animação, reverb de 1,6 s; Áudio | latencyHint: playback, reverb só quando há reverb e retomada após interrupção do iOS; Primeiro toque | Libera o áudio no 1º toque; se o navegador bloquear, o app avisa; Tela de bloqueio | Play, pausa, próxima, anterior e barra de progresso (Media Session); Vidro | Cartão, mini player e aviso sem backdrop-filter">
 
 </div>
 
@@ -247,21 +169,9 @@ Para trocar a foto de fundo do Frutiger Aero, substitua `app/assets/aero/bg.jpg`
 
 <div align="center">
 
-A capa escolhida em Modo editor aceita JPG, PNG, WebP e GIF. JPG e PNG viram um quadrado de 512 px; o GIF é guardado como está para continuar animado (até 4 MB).
+<img src="docs/readme/tables/capas.svg" width="791" alt="Tabela Capas: Do arquivo | MP3 (ID3v2.2 a v2.4), FLAC e M4A; Escolhida | JPG, PNG, WebP ou GIF (até 4 MB), no Modo editor; Automática | Sorteada de app/assets/covers/, sem repetir, e guardada como ouce:arquivo.gif; Nova automática | Ponha o arquivo na pasta e acrescente { 'file': 'nome.gif' } no covers.json">
 
-Se o arquivo de áudio não trouxer capa, o Ouce sorteia uma imagem ou GIF da pasta `app/assets/covers/` e não repete a mesma duas vezes seguidas. A capa automática fica guardada na música como uma referência (`ouce:arquivo.gif`), sem copiar o arquivo para o Storage.
-
-Para incluir uma capa automática nova, coloque o arquivo na pasta (nome só com letras, números, `-`, `_` e `.`) e acrescente uma linha em `app/assets/covers/covers.json`:
-
-<div align="left">
-
-```json
-{ "file": "nome.gif" }
-```
-
-</div>
-
-Use só imagens que você pode usar publicamente. Se o `covers.json` não carregar, o app usa uma lista padrão com `ponte-neve.gif`.
+Use só imagens que você pode usar publicamente.
 
 </div>
 
@@ -276,32 +186,11 @@ Use só imagens que você pode usar publicamente. Se o `covers.json` não carreg
 
 <div align="center">
 
-**Senha:** no cadastro há o campo de confirmação, e as duas precisam coincidir e ter no mínimo 6 caracteres (o aviso aparece enquanto digita). Cada campo de senha tem um olho (Remix Icon) para mostrar ou esconder o que foi digitado.
+<img src="docs/readme/tables/login.svg" width="791" alt="Tabela Cadastro e login: Senha | Mínimo de 6 caracteres, confirmação no cadastro e olho para ver o que digitou; Captcha | Caixinha 'Não sou um robô' do Ouce: isca escondida, tempo mínimo e clique real; Username | O login aceita e-mail ou @username, pela Edge Function login-username; Limite | O Supabase limita logins por IP (30 a cada 5 min); aumente em Rate Limits se precisar">
 
-**Captcha:** a caixinha "Não sou um robô" aparece no login e no cadastro. É a verificação do próprio Ouce (`js/captcha.js`): uma isca escondida, um tempo mínimo com o pop-up aberto e só vale clique de verdade. Barra robôs simples; não é uma proteção forte.
+<img src="docs/readme/tables/funcao.svg" width="791" alt="Tabela Publicar a função login-username: Painel | Edge Functions, Deploy a new function, nome login-username, cole o index.ts e desligue Verify JWT; Terminal | supabase functions deploy login-username --no-verify-jwt; Banco | Rode o playlists-publicas.sql: a função lê a tabela profiles">
 
-**Login só com o username:** o campo de login aceita o e-mail ou o `@username`. O e-mail das pessoas não vai para o navegador, então a busca acontece na Edge Function `supabase/functions/login-username`, que acha o e-mail, faz o login pelo Supabase Auth (o limite de tentativas continua valendo) e devolve só a sessão. Sem a função publicada, o login por e-mail funciona normal e o app avisa que o login por username ainda não foi ativado.
-
-Para publicar a função:
-
-**1. Pelo painel:** Edge Functions, Deploy a new function, nome `login-username`, cole o conteúdo de `supabase/functions/login-username/index.ts` e publique. Nos detalhes da função, desligue **Verify JWT**.
-
-**2. Pelo terminal:** `supabase functions deploy login-username --no-verify-jwt`.
-
-**3.** Rode também o `supabase/playlists-publicas.sql` (a função lê a tabela `profiles`) e use um username que já esteja salvo na conta.
-
-Se o login por username der erro, a mensagem diz o motivo (e o console do navegador mostra a resposta da função):
-
-| Mensagem | O que fazer |
-|---|---|
-| "falta publicar a função login-username" | Publicar a função (passos acima) |
-| "O Supabase recusou a chamada" | Desligar **Verify JWT** nos detalhes da função |
-| "A função login-username deu erro no servidor" | Abrir Edge Functions, `login-username`, Logs. Quase sempre é o SQL `playlists-publicas.sql` que ainda não foi rodado |
-| "Não consegui falar com a função" | A função não está publicada com esse nome, ou a conexão caiu |
-| "Confirme seu e-mail antes de entrar" | A conta ainda não confirmou o e-mail |
-| "E-mail, username ou senha incorretos" | Username que não existe (ou conta sem username) ou senha errada |
-
-**Limite de tentativas:** o Supabase limita os logins por IP (por padrão 30 a cada 5 minutos). Os logins por username chegam ao Supabase vindos da função, então dividem o mesmo limite; se o site tiver muito movimento, aumente esse limite em Authentication, Rate Limits.
+<img src="docs/readme/tables/erros.svg" width="791" alt="Tabela Erros do login por username: 'falta publicar a função' | Publique a função (tabela acima); 'O Supabase recusou a chamada' | Desligue Verify JWT nos detalhes da função; 'deu erro no servidor' | Veja os Logs da função; quase sempre falta rodar o SQL; 'Não consegui falar com a função' | Nome diferente de login-username ou sem conexão; 'Confirme seu e-mail' | A conta ainda não confirmou o e-mail; 'incorretos' | Username inexistente (ou conta sem username) ou senha errada">
 
 </div>
 
@@ -316,15 +205,7 @@ Se o login por username der erro, a mensagem diz o motivo (e o console do navega
 
 <div align="center">
 
-No cadastro há um campo de username (3 a 20 caracteres: letras minúsculas, números, ponto e underline). Ele aparece como `@nome` nas playlists públicas.
-
-Quem já tinha conta e ainda não tem username vê um pop-up ao entrar. Ele não fecha até o username ser definido, pede o nome duas vezes para confirmar e tem só a saída "Sair da conta".
-
-Em Configurações dá para trocar o username: 2 trocas a cada 30 dias. O limite é aplicado no banco (`profiles_guard`), e não só no app. A primeira escolha não conta como troca.
-
-O pop-up da conta (clique na sua foto, no menu lateral) mostra a foto, o `@username`, o e-mail, desde quando você é membro e quantas músicas, públicas e playlists você tem. Dele dá para trocar a foto, trocar o username e sair. Fecha pelo X no canto.
-
-Os perfis ficam na tabela `profiles` (só `id` e `username`, legíveis por todos; o e-mail nunca é exposto).
+<img src="docs/readme/tables/username.svg" width="791" alt="Tabela Username: Formato | 3 a 20 caracteres: letras minúsculas, números, ponto e underline; Pop-up | Contas sem username veem um pop-up que não fecha e pede o nome duas vezes; Troca | 2 trocas a cada 30 dias, com o limite aplicado no banco (profiles_guard); Conta | Clique na foto: @username, e-mail, números, trocar foto e username, e sair">
 
 </div>
 
@@ -339,13 +220,7 @@ Os perfis ficam na tabela `profiles` (só `id` e `username`, legíveis por todos
 
 <div align="center">
 
-Na Biblioteca há a aba **Playlists públicas**, que qualquer pessoa pode ver, mesmo sem login. Cada cartão mostra a capa, o nome, o `@autor` e quantas faixas tem.
-
-O dono da playlist tem, na aba Playlists e na aba pública, os botões de editar e de postar (globo). Em **Editar** abre um pop-up com capa (imagem ou GIF até 4 MB), nome, a lista de faixas (dá para reordenar e tirar), a chave "Postar na biblioteca pública" e uma busca com seleção para adicionar músicas, tanto das suas quanto da biblioteca pública. Nada é gravado até tocar em **Salvar**.
-
-Para postar é preciso ter username. As faixas privadas de uma playlist postada são publicadas junto, para que todos consigam ouvir.
-
-A capa da playlist, quando não é escolhida, vem da primeira faixa que tiver capa. Na lista a capa aparece estática, mesmo sendo GIF; o GIF anima no pop-up de edição.
+<img src="docs/readme/tables/playlists.svg" width="791" alt="Tabela Playlists públicas: Aba | Playlists públicas, visível até sem login: capa, nome, @autor e faixas; Editar | Pop-up com capa (imagem ou GIF), nome, faixas (reordenar e tirar) e busca para adicionar; Postar | Exige username; as faixas privadas da playlist são publicadas junto; Capa | Sem escolha, vem da 1ª faixa com capa; na lista ela fica estática">
 
 </div>
 
@@ -360,17 +235,9 @@ A capa da playlist, quando não é escolhida, vem da primeira faixa que tiver ca
 
 <div align="center">
 
-O botão "Modo editor" fica ao lado de Cortar e Publicar, nas músicas que você pode editar. Dentro dele:
+<img src="docs/readme/tables/editor.svg" width="791" alt="Tabela Modo editor: Título e artista | Viram campos no próprio player; Capa | Mostra a prévia, sem gravar; Som | Os controles continuam; o que você deixar vale ao salvar; Salvar | Grava título, artista, capa e som; Cancelar | Desfaz tudo (ou Esc dentro dos campos)">
 
-Título e artista viram campos no próprio player
-
-O botão Capa mostra a nova capa como prévia, sem gravar ainda
-
-Os controles de som continuam funcionando
-
-**Salvar** grava título, artista, capa e o som que você deixou. **Cancelar** (ou `Esc` dentro dos campos de título e artista) desfaz tudo
-
-Fora do modo editor, mexer em slowed, reverb ou nos outros controles só muda o que você ouve. Nada é gravado na música, nem nas publicadas. Título e artista também continuam editáveis pela biblioteca e pelo histórico.
+Fora do Modo editor, mexer nos efeitos só muda o que você ouve.
 
 </div>
 
@@ -385,14 +252,14 @@ Fora do modo editor, mexer em slowed, reverb ou nos outros controles só muda o 
 
 <div align="center">
 
-Uma conta pode editar e apagar músicas da biblioteca pública mesmo que não sejam dela. Os botões só aparecem no app para essa conta, mas quem decide a permissão de verdade são as políticas do Supabase, então os dois lados precisam usar o mesmo e-mail:
+Uma conta pode editar e apagar músicas da biblioteca pública. Os botões só aparecem para ela, mas quem decide é o Supabase, então os dois lados usam o mesmo e-mail.
 
-**1.** Em `app/js/state.js`, troque `ADMIN_EMAIL` pelo e-mail da conta.
-
-**2.** Rode o SQL abaixo no SQL Editor, trocando o e-mail da função `is_admin()`. Ele pode ser repetido sem problema, porque as políticas são recriadas.
+<img src="docs/readme/tables/admin.svg" width="791" alt="Tabela Conta admin: 1 | Em app/js/state.js, troque ADMIN_EMAIL pelo e-mail da conta; 2 | Rode o SQL abaixo, trocando o e-mail dentro de is_admin()">
 
 <details>
 <summary>SQL da conta admin</summary>
+
+<div align="left">
 
 <div align="left">
 
@@ -427,9 +294,9 @@ create policy "audio: admin gerencia" on storage.objects
 
 </div>
 
-</details>
+</div>
 
-A conta admin é identificada pelo e-mail do token de login. Isso é seguro enquanto o Supabase exigir confirmação para trocar o e-mail da conta.
+</details>
 
 </div>
 
@@ -444,14 +311,9 @@ A conta admin é identificada pelo e-mail do token de login. Isso é seguro enqu
 
 <div align="center">
 
-| Item | Limite |
-|---|---|
-| Vídeo para extrair o áudio | 250 MB |
-| Duração do áudio (extração, corte e download) | 15 minutos |
-| Arquivo guardado na conta | 50 MB (o limite padrão de upload do Supabase) |
-| Capa em GIF | 4 MB |
+<img src="docs/readme/tables/limites.svg" width="791" alt="Tabela Limites: Vídeo para extrair o áudio | 250 MB; Duração (extração, corte e download) | 15 minutos; Arquivo guardado na conta | 50 MB; Capa em GIF | 4 MB">
 
-A extração e o corte geram arquivos WAV, que são grandes (cerca de 10 MB por minuto em estéreo). Arquivos acima de 50 MB tocam normalmente, mas não são guardados na conta.
+O WAV é grande (cerca de 10 MB por minuto em estéreo): acima de 50 MB toca, mas não é guardado na conta.
 
 </div>
 
@@ -466,14 +328,9 @@ A extração e o corte geram arquivos WAV, que são grandes (cerca de 10 MB por 
 
 <div align="center">
 
-| Controle | Faixa | O que faz |
-|---|---|---|
-| Slowed | 0 a 100% | Velocidade de 1.00x até 0.50x |
-| Speed up | 0 a 100% | Velocidade de 1.00x até 1.80x |
-| Reverb | 0 a 100% | Mistura o áudio com uma resposta de impulso de 3 s |
-| Grave | 0 a 100% | Realce de até +15 dB abaixo de 140 Hz |
+<img src="docs/readme/tables/som.svg" width="791" alt="Tabela Como o som é processado: Slowed | 0 a 100% | Velocidade de 1.00x até 0.50x; Speed up | 0 a 100% | Velocidade de 1.00x até 1.80x; Reverb | 0 a 100% | Resposta de impulso de 3 s; Grave | 0 a 100% | Realce de até +15 dB abaixo de 140 Hz">
 
-Slowed e speed up se anulam. O tom acompanha a velocidade (`preservesPitch` desligado), como num vinil de verdade.
+Slowed e speed up se anulam. O tom acompanha a velocidade, como num vinil.
 
 </div>
 
@@ -488,13 +345,9 @@ Slowed e speed up se anulam. O tom acompanha a velocidade (`preservesPitch` desl
 
 <div align="center">
 
-| Uso | Hex |
-|---|---|
-| Principal | ![#4000ff](https://img.shields.io/badge/-%234000FF-4000ff?style=flat-square) |
-| Preto | ![#0B0B0B](https://img.shields.io/badge/-%230B0B0B-0B0B0B?style=flat-square) |
-| Cinza escuro | ![#0F0F0F](https://img.shields.io/badge/-%230F0F0F-0F0F0F?style=flat-square) |
+<img src="docs/readme/tables/cores.svg" width="791" alt="Tabela Cores do Ouce: Principal | #4000FF; Preto | #0B0B0B; Cinza escuro | #0F0F0F">
 
-Os tons de destaque (`--accent-hi`, `--accent-lo`) são derivados da cor principal em `app/js/theme.js`. O logo "ouce" (`site/assets/wordmark.png` e `logo.png`) fica nos espaços grandes. O símbolo de música (`symbol.png`, `icon.png`) fica nos pequenos, como o ícone da barra e da aba. Todos os ícones são brancos sobre a cor principal. A cor escolhida fica no `localStorage` (`ouce_pref_accent`); a que vem da capa vale só para a música atual e some ao recarregar. No tema Frutiger Aero essas cores não valem (veja Temas).
+A cor escolhida fica no `localStorage`; a da capa vale só para a música atual. No Frutiger Aero as cores são fixas.
 
 </div>
 
@@ -509,13 +362,7 @@ Os tons de destaque (`--accent-hi`, `--accent-lo`) são derivados da cor princip
 
 <div align="center">
 
-| Tecla | Ação |
-|---|---|
-| `Espaço` | Tocar ou pausar |
-| `←` `→` | Voltar ou avançar 5 s |
-| `N` `P` | Próxima e anterior |
-| `F` | Modo foco |
-| `Esc` | Fechar painel de efeitos ou sair do foco (nos campos do Modo editor, cancela a edição) |
+<img src="docs/readme/tables/atalhos.svg" width="791" alt="Tabela Atalhos do teclado: Espaço | Tocar ou pausar; seta esquerda e seta direita | Voltar ou avançar 5 s; N e P | Próxima e anterior; F | Modo foco; Esc | Fechar painel ou sair do foco">
 
 </div>
 
@@ -529,6 +376,13 @@ Os tons de destaque (`--accent-hi`, `--accent-lo`) são derivados da cor princip
 </h3>
 
 <div align="center">
+
+<img src="docs/readme/tables/pastas.svg" width="791" alt="Tabela Pastas do projeto: app/ | O player: HTML, CSS, JS e assets; site/ | Página de info (ouce.site); supabase/ | SQL do banco e a função login-username; docs/readme/ | Imagens deste README">
+
+<details>
+<summary>Árvore completa de arquivos</summary>
+
+<div align="left">
 
 <div align="left">
 
@@ -587,6 +441,10 @@ Ouce/
 
 </div>
 
+</details>
+
+</div>
+
 ---
 
 <h3 align="center" id="licenca">
@@ -598,7 +456,7 @@ Ouce/
 
 <div align="center">
 
-[PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/). O código é aberto para leitura: você pode estudar, copiar para uso pessoal e modificar. Uso comercial precisa de autorização do autor. Veja o arquivo `LICENSE`.
+[PolyForm Noncommercial 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0/): código aberto para leitura, estudo, uso pessoal e modificação. Uso comercial precisa de autorização do autor (arquivo `LICENSE`).
 
 </div>
 
@@ -608,6 +466,6 @@ Ouce/
 
 <br>
 
-<img src="https://img.shields.io/badge/Impulsionado_por-Inovidable_Projects-4000FF?style=for-the-badge&labelColor=0B0B0B" alt="Impulsionado por Inovidable Projects">
+<img src="https://img.shields.io/badge/Impulsionado_por-Inovidable_Labs-4000FF?style=for-the-badge&labelColor=0B0B0B" alt="Impulsionado por Inovidable Labs">
 
 </div>
