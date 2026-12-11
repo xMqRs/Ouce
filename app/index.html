@@ -33,11 +33,12 @@
 <link rel="stylesheet" href="css/aero.css?v=4">
 <link rel="stylesheet" href="css/lite.css?v=2">
 <script>try{var l=localStorage.getItem("ouce_lite"),m=matchMedia,n=navigator;if(l==="1"||(l!=="0"&&(m("(pointer: coarse)").matches||m("(max-width: 820px)").matches||(n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=4))))document.documentElement.classList.add("lite")}catch(e){}try{var s=localStorage.getItem("ouce_style");if(s==="glass"||s==="aero")document.documentElement.dataset.style=s}catch(e){}</script>
-<link rel="stylesheet" href="css/youtube-search.css">
 </head>
 <body data-view="player">
+
 <canvas id="bars"></canvas>
 <div class="intro" id="intro"><img src="assets/wordmark.png?v=4" alt="Ouce" width="441" height="453"></div>
+
 <aside class="rail">
   <a class="logo" href="https://ouce.site" title="Sobre o Ouce"><img src="assets/music-fill.png?v=4" alt="Ouce" width="44" height="44"></a>
   <nav>
@@ -45,12 +46,12 @@
     <button class="tab" data-view="library"><i class="ri-folder-music-line"></i>Biblioteca</button>
   </nav>
   <div class="end">
-    <button class="add" type="button" id="ytSearchBtn" title="Buscar no YouTube" aria-label="Buscar no YouTube"><i class="ri-search-line"></i></button>
     <button class="add" id="setBtn" title="Configurações"><i class="ri-settings-3-line"></i></button>
     <button class="add" id="railAdd" title="Adicionar músicas"><i class="ri-add-line"></i></button>
     <button class="me" id="me" title="Conta"><i class="ri-user-3-line"></i></button>
   </div>
 </aside>
+
 <main>
   <section class="view on" id="v-player">
     <div class="deck">
@@ -120,6 +121,7 @@
       </div>
     </div>
   </section>
+
   <section class="view" id="v-library">
     <div class="head">
       <div><h1>Biblioteca</h1><p class="stats" id="stats"></p></div>
@@ -151,6 +153,7 @@
     <ul id="list"></ul>
     <div style="height:90px"></div>
   </section>
+
   <div class="mini" id="mini">
     <div class="cv" id="miniCover"></div>
     <div class="meta"><strong id="miniTitle"></strong><span id="miniArtist"></span></div>
@@ -160,6 +163,7 @@
     <div class="mini-bar"></div>
   </div>
 </main>
+
 <dialog id="editDlg">
   <form method="dialog" id="editForm">
     <h3>Editar música</h3>
@@ -171,6 +175,7 @@
     </menu>
   </form>
 </dialog>
+
 <dialog id="authDlg">
   <form id="authForm" novalidate>
     <h3>Entrar no Ouce</h3>
@@ -193,6 +198,7 @@
     </menu>
   </form>
 </dialog>
+
 <dialog id="plEditDlg" class="ple">
   <div class="dlg-head">
     <h3>Editar playlist</h3>
@@ -278,6 +284,7 @@
     <button class="btn flat out" id="accOut"><i class="ri-logout-box-r-line"></i>Sair da conta</button>
   </div>
 </dialog>
+
 <dialog id="plDlg">
   <h3>Adicionar à playlist</h3>
   <div id="plPick"></div>
@@ -287,6 +294,7 @@
   </form>
   <menu style="margin-top:14px"><button class="btn flat" data-close>Pronto</button></menu>
 </dialog>
+
 <dialog id="setDlg">
   <div class="dlg-head">
     <h3>Configurações</h3>
@@ -327,6 +335,7 @@
     <p class="hint" id="setUserHint"></p>
   </div>
 </dialog>
+
 <dialog id="editorDlg" class="editor">
   <h3>Cortar áudio</h3>
   <p class="hint" id="edName"></p>
@@ -351,6 +360,7 @@
     <button type="button" class="btn" id="edApply">Aplicar</button>
   </menu>
 </dialog>
+
 <div class="toast" id="toast"></div>
 <div class="drop" id="drop">Solte para adicionar</div>
 <input type="file" id="file" accept="audio/*,video/*" multiple hidden>
@@ -358,26 +368,5 @@
 <input type="file" id="photo" accept="image/*" hidden>
 <input type="file" id="coverFile" accept="image/*" hidden>
 <script type="module" src="js/main.js"></script>
-<!-- ouce-youtube-integration-v1 -->
-<dialog id="ytDlg" aria-labelledby="ytHeading">
-  <div class="dlg-head">
-    <h3 id="ytHeading"><i class="ri-search-line"></i> Buscar no YouTube</h3>
-    <button class="round dlg-x" type="button" data-close aria-label="Fechar"><i class="ri-close-line"></i></button>
-  </div>
-  <form id="ytForm" class="yt-search-form">
-    <input id="ytInput" type="search" maxlength="150" autocomplete="off" placeholder="Música ou artista" aria-label="Música ou artista">
-    <button class="round" id="ytClear" type="button" aria-label="Limpar pesquisa" hidden><i class="ri-close-line"></i></button>
-    <button class="btn small" type="submit">Buscar</button>
-  </form>
-  <ul id="ytSug" hidden></ul>
-  <p id="ytStatus" role="status" aria-live="polite">Digite o nome de uma música ou artista.</p>
-  <ul id="ytResults"></ul>
-  <div id="ytLocalBox" hidden>
-    <p>Se você possui o áudio autorizado desta faixa, importe-o usando o título e o autor encontrados.</p>
-    <label class="btn flat small yt-file-label" for="ytLocalFile">Escolher arquivo de áudio</label>
-    <input id="ytLocalFile" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.opus,.aac,.webm" hidden>
-  </div>
-  <p class="yt-note">Fonte: YouTube. Importação experimental; use apenas áudios e imagens cuja obtenção e edição sejam autorizadas. Nada é enviado automaticamente à sua biblioteca.</p>
-</dialog>
 </body>
 </html>
