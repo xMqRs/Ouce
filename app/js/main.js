@@ -13,26 +13,26 @@ import { bindPlayer, updateLabel } from './player.js'
 import { bindPlaylists } from './playlists.js'
 import { loadStats } from './stats.js'
 import { bindSearch } from './suggest.js'
-import { bindYtSearch } from './yt-search.js'
 import { accentFromCover, applyAccent, bindSettings, theme } from './theme.js'
 import { bindTracks } from './tracks.js'
 import { bindDialogs } from './ui.js'
 import { state } from './state.js'
 import { bindViews } from './views.js'
 import { startVisuals } from './visuals.js'
+
 function start() {
   drawChips()
   syncFxUI()
   paint($('#seek'))
   paint($('#vol'))
   $('#vol').nextElementSibling.textContent = '100%'
+
   bindDialogs()
   bindViews()
   bindPlayer()
   bindEffects()
   bindLibrary()
   bindSearch()
-  bindYtSearch()
   bindTracks()
   bindEditor()
   bindEditMode()
@@ -49,6 +49,7 @@ function start() {
   renderLibrary(true)
   startVisuals()
   setTimeout(() => $('#intro').remove(), 2200)
+
   watchSession()
   loadPublic(true)
   loadStats()
