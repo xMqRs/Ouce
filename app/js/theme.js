@@ -7,13 +7,11 @@ const DEFAULT_ACCENT = '#4000ff'
 const hexToRgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] }
 
 const rgbToHex = rgb => '#' + rgb.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('')
-
 function normalizeHex(input) {
   let v = String(input).trim().replace(/^#/, '')
   if (/^[0-9a-f]{3}$/i.test(v)) v = [...v].map(c => c + c).join('')
   return /^[0-9a-f]{6}$/i.test(v) ? `#${v.toLowerCase()}` : null
 }
-
 function rgbToHsl(r, g, b) {
   r /= 255; g /= 255; b /= 255
   const max = Math.max(r, g, b)
@@ -25,7 +23,6 @@ function rgbToHsl(r, g, b) {
   const hue = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4
   return [hue * 60, s, l]
 }
-
 function hslToRgb(hue, s, l) {
   const c = (1 - Math.abs(2 * l - 1)) * s
   const x = c * (1 - Math.abs(((hue / 60) % 2) - 1))
@@ -33,7 +30,6 @@ function hslToRgb(hue, s, l) {
   const [r, g, b] = hue < 60 ? [c, x, 0] : hue < 120 ? [x, c, 0] : hue < 180 ? [0, c, x] : hue < 240 ? [0, x, c] : hue < 300 ? [x, 0, c] : [c, 0, x]
   return [(r + m) * 255, (g + m) * 255, (b + m) * 255]
 }
-
 function pickAccent(img) {
   const size = 48
   const cv = Object.assign(document.createElement('canvas'), { width: size, height: size })
@@ -61,7 +57,6 @@ function pickAccent(img) {
   const [hue, , l] = rgbToHsl(sumR / count, sumG / count, sumB / count)
   return rgbToHex(hslToRgb(hue, 0.08, clamp(l, 0.6, 0.78)))
 }
-
 function luminance([r, g, b]) {
   const f = c => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
@@ -73,9 +68,7 @@ const STYLES = ['default', 'glass', 'aero']
 
 // No Frutiger Aero a paleta é fixa: nem a cor da capa nem a cor personalizada valem.
 const AERO_ACCENT = '#1e9be0'
-
 export const look = { current: STYLES.includes(store.get('ouce_style')) ? store.get('ouce_style') : 'default' }
-
 export function applyStyle(name) {
   if (!STYLES.includes(name)) return
   const was = look.current
@@ -96,7 +89,6 @@ export function applyStyle(name) {
   }
   document.dispatchEvent(new CustomEvent('ouce:style', { detail: { name, was } }))
 }
-
 export const theme = {
   pref: normalizeHex(store.get('ouce_pref_accent') || '') || DEFAULT_ACCENT,
   locked: store.get('ouce_accent_lock') === '1',
@@ -107,7 +99,6 @@ export const theme = {
 
 const glyph = new Image()
 glyph.src = 'assets/music-fill.png?v=4'
-
 function paintFavicon(hex, ink) {
   const draw = () => {
     const base = Object.assign(document.createElement('canvas'), { width: 64, height: 64 })
@@ -128,7 +119,6 @@ function paintFavicon(hex, ink) {
   if (glyph.complete && glyph.naturalWidth) draw()
   else glyph.addEventListener('load', draw, { once: true })
 }
-
 export function applyAccent(hex) {
   if (look.current === 'aero') hex = AERO_ACCENT
   if (hex === theme.current) return
@@ -157,13 +147,17 @@ export function applyAccent(hex) {
   $('meta[name=theme-color]').setAttribute('content', hex)
   paintFavicon(hex, ink)
 }
-
 export function accentFromCover(src) {
   if (theme.locked || !src) return
   const img = new Image()
+  // Remote artwork can be displayed even if it cannot be sampled by canvas.
+  if (/^https?:/i.test(src)) img.crossOrigin = 'anonymous'
   img.onload = () => {
-    const hex = pickAccent(img)
-    if (hex && !theme.locked) applyAccent(hex)
+    if (state.now.cover !== src || theme.locked) return
+    try {
+      const hex = pickAccent(img)
+      if (hex && !theme.locked) applyAccent(hex)
+    } catch { /* Keep the default accent when CORS prevents reading the image. */ }
   }
   img.src = src
 }
@@ -176,14 +170,12 @@ function setUserColor(input) {
   applyAccent(hex)
   return true
 }
-
 function syncSettings() {
   applyStyle(look.current)
   $('#hex').value = theme.current.toUpperCase()
   $('#colorPick').value = theme.current
   $('#lock').checked = theme.locked
 }
-
 export function bindSettings() {
   const msg = $('#hexMsg')
   const apply = value => {
