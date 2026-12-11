@@ -1,6 +1,5 @@
 import { $, $$, esc, fmt } from './lib/dom.js'
-import { setNow, play } from './player.js'
-import { state } from './state.js'
+import { addFiles } from './tracks.js'
 import { toast } from './ui.js'
 
 const PIPED_INSTANCES = [
@@ -20,10 +19,7 @@ let searchTimer = null
 let sugTimer = null
 let currentResults = []
 let busyId = null
-let searchEpoch = 0
-let pendingLocal = null
-let importEpoch = 0
-let activeImportController = null
+
 async function fetchJsonWithFallback(urls, timeoutMs = 6000) {
   for (const url of urls) {
     const ctrl = new AbortController()
@@ -39,6 +35,7 @@ async function fetchJsonWithFallback(urls, timeoutMs = 6000) {
   }
   throw new Error('offline')
 }
+
 async function fetchSuggestions(query) {
   const q = encodeURIComponent(query)
   try {
@@ -57,6 +54,7 @@ async function fetchSuggestions(query) {
   } catch {}
   return []
 }
+
 async function searchYoutube(query) {
   const q = encodeURIComponent(query)
   try {
@@ -77,6 +75,7 @@ async function searchYoutube(query) {
       })
     }
   } catch {}
+
   const invData = await fetchJsonWithFallback(
     INVIDIOUS_INSTANCES.map(base => `${base}/api/v1/search?q=${q}&type=video`)
   )
@@ -91,27 +90,44 @@ async function searchYoutube(query) {
   }
   return []
 }
-async function fetchAudioBlob(videoId, signal) {
-  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) throw new Error('ID de vídeo inválido.')
-  // Same-origin development API. The static production site does not run yt-dlp.
-  if (!['localhost', '127.0.0.1'].includes(location.hostname)) {
-    throw new Error('O backend yt-dlp está disponível apenas no teste local.')
+
+async function fetchAudioBlob(videoId) {
+  // 1. Tenta baixar através do proxy de áudio do Invidious (contorna restrições de IP)
+  for (const base of INVIDIOUS_INSTANCES) {
+    try {
+      const proxyUrl = `${base}/latest_version?id=${videoId}&itag=140&local=true`
+      const res = await fetch(proxyUrl)
+      if (res.ok) {
+        const blob = await res.blob()
+        if (blob.size > 20000) return blob
+      }
+    } catch {}
   }
-  const res = await fetch('/api/youtube/audio', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ id: videoId, authorized: true }),
-    signal
-  })
-  const mime = res.headers.get('content-type') || ''
-  if (!res.ok) {
-    const detail = mime.includes('application/json') ? await res.json().catch(() => null) : null
-    throw new Error(detail?.error || `Backend indisponível (HTTP ${res.status}). Inicie o servidor de teste.`)
+
+  // 2. Tenta via streams do Piped utilizando requisição com modo cors se possível
+  for (const base of PIPED_INSTANCES) {
+    try {
+      const res = await fetch(`${base}/streams/${videoId}`)
+      if (!res.ok) continue
+      const data = await res.json()
+      const streams = (data.audioStreams || []).filter(s => s.url)
+      if (!streams.length) continue
+      streams.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))
+      
+      for (const stream of streams) {
+        try {
+          const targetUrl = stream.url.startsWith('http') ? stream.url : `${base}${stream.url}`
+          const audioRes = await fetch(targetUrl, { mode: 'cors' })
+          if (audioRes.ok) {
+            const blob = await audioRes.blob()
+            if (blob.size > 20000) return blob
+          }
+        } catch {}
+      }
+    } catch {}
   }
-  if (!/^audio\/(mp4|webm)(?:;|$)/i.test(mime)) throw new Error('O backend não retornou áudio. Inicie o servidor de teste.')
-  const blob = await res.blob()
-  if (!blob.size) throw new Error('O áudio recebido está vazio.')
-  return blob
+
+  throw new Error('stream-unavailable')
 }
 
 async function fetchCoverDataUrl(thumbUrl) {
@@ -129,6 +145,7 @@ async function fetchCoverDataUrl(thumbUrl) {
     return null
   }
 }
+
 function renderSuggestions(list) {
   const sug = $('#ytSug')
   if (!list.length) {
@@ -141,6 +158,7 @@ function renderSuggestions(list) {
     .join('')
   sug.hidden = false
 }
+
 function renderResults(items) {
   currentResults = items
   const ul = $('#ytResults')
@@ -162,101 +180,58 @@ function renderResults(items) {
     })
     .join('')
 }
+
 async function runSearch(query) {
   const q = query.trim()
-  const epoch = ++searchEpoch
   const status = $('#ytStatus')
   $('#ytSug').hidden = true
-  pendingLocal = null
-  $('#ytLocalBox').hidden = true
-  renderResults([])
   if (!q) {
-    status.textContent = 'Digite o nome de uma música ou artista.'
+    status.textContent = 'Digite algo para buscar no YouTube e carregar o áudio direto no player.'
+    renderResults([])
     return
   }
-  status.textContent = 'Buscando no YouTube…'
-  const current = () => epoch === searchEpoch && $('#ytDlg').open && $('#ytInput').value.trim() === q
+  status.textContent = `Buscando "${q}" no YouTube…`
   try {
     const results = await searchYoutube(q)
-    if (!current()) return
+    if (!results.length) {
+      status.textContent = 'Nenhum resultado encontrado.'
+      renderResults([])
+      return
+    }
+    status.textContent = 'Selecione uma música para extrair o áudio e tocar:'
     renderResults(results)
-    status.textContent = results.length ? 'Selecione uma faixa.' : 'Nenhum resultado encontrado.'
-  } catch (err) {
-    if (!current()) return
-    console.warn('[Ouce/YouTube] Pesquisa indisponível', err)
-    status.textContent = 'Serviço de busca indisponível. Tente novamente mais tarde.'
+  } catch {
+    status.textContent = 'Não foi possível conectar à busca do YouTube agora. Tente novamente.'
   }
-}
-
-function loadTemporary(blob, item, cover) {
-  if (!(blob instanceof Blob) || !blob.size || /^(text\/|application\/json)/i.test(blob.type)) {
-    throw new Error('Resposta não é um arquivo de áudio válido')
-  }
-  state.source = null
-  state.queue = []
-  setNow({ blob, title: item.title, artist: item.author, cover: cover || null })
-  $('#ytDlg').close()
-  document.querySelector('.tab[data-view="player"]').click()
-  void play()
-}
-
-async function getCover(item) {
-  // A failure to retrieve artwork must not stop playback.
-  let timer
-  try {
-    const cover = await Promise.race([
-      fetchCoverDataUrl(item.thumb),
-      new Promise(resolve => { timer = setTimeout(() => resolve(null), 5000) })
-    ])
-    if (typeof cover === 'string' && cover.startsWith('data:image/')) return cover
-    return /^[A-Za-z0-9_-]{11}$/.test(item.id)
-      ? 'https://i.ytimg.com/vi/' + item.id + '/mqdefault.jpg'
-      : null
-  } finally { clearTimeout(timer) }
 }
 
 async function selectTrack(idx) {
   const item = currentResults[idx]
   if (!item || busyId) return
-  if (!window.confirm('Você tem autorização para obter e editar o áudio desta faixa por esta fonte?')) return
   busyId = item.id
-  const epoch = ++importEpoch
-  clearTimeout(searchTimer)
-  clearTimeout(sugTimer)
-  ++searchEpoch
   const li = $(`[data-yt-idx="${idx}"]`)
   if (li) li.classList.add('loading')
   const status = $('#ytStatus')
-  const input = $('#ytInput')
-  input.disabled = true
-  $('#ytClear').disabled = true
-  pendingLocal = null
-  $('#ytLocalBox').hidden = true
-  status.textContent = 'Obtendo áudio com yt-dlp…'
-  const current = () => epoch === importEpoch && $('#ytDlg').open
-  const controller = new AbortController()
-  activeImportController = controller
-  const timer = setTimeout(() => controller.abort(), 120000)
+  status.textContent = `Baixando áudio de "${item.title}"…`
+  toast(`Preparando áudio: ${item.title}…`)
+
   try {
-    const blob = await fetchAudioBlob(item.id, controller.signal)
-    if (!current()) return
-    const cover = await getCover(item)
-    if (!current()) return
-    loadTemporary(blob, item, cover)
-  } catch (err) {
-    if (!current()) return
-    console.warn('[Ouce/YouTube] Importação indisponível', err)
-    status.textContent = (err.name === 'AbortError' ? 'Tempo limite excedido.' : err.message || 'Não consegui obter o áudio.') + ' Se você possui uma cópia autorizada, use-a abaixo.'
-    pendingLocal = item
-    $('#ytLocalBox').hidden = false
+    const blob = await fetchAudioBlob(item.id)
+    const safeName = `${item.author} - ${item.title}`.replace(/[\\/:*?"<>|]/g, '').trim() || item.id
+    const file = new File([blob], `${safeName}.mp3`, { type: 'audio/mpeg' })
+    const cover = await fetchCoverDataUrl(item.thumb)
+
+    $('#ytDlg').close()
+    await addFiles([file], {
+      title: item.title,
+      artist: item.author,
+      ...(cover ? { cover } : {})
+    })
+  } catch {
+    status.textContent = 'Erro ao processar o áudio. O YouTube impôs proteções nesta faixa. Tente outro resultado.'
+    toast('Falha ao obter o áudio. Tente outra música.')
   } finally {
-    clearTimeout(timer)
-    if (activeImportController === controller) activeImportController = null
-    if (epoch === importEpoch) {
-      busyId = null
-      input.disabled = false
-      $('#ytClear').disabled = false
-    }
+    busyId = null
     if (li) li.classList.remove('loading')
   }
 }
@@ -268,99 +243,69 @@ export function bindYtSearch() {
   const clear = $('#ytClear')
   const sug = $('#ytSug')
   const results = $('#ytResults')
-  const form = $('#ytForm')
-  const local = $('#ytLocalFile')
-  if (![btn, dlg, input, clear, sug, results, form, local].every(Boolean)) return
+
+  if (!btn || !dlg || !input) return
 
   btn.addEventListener('click', () => {
     dlg.showModal()
-    input.focus()
+    setTimeout(() => input.focus(), 50)
   })
-  const stopTimers = () => {
-    clearTimeout(searchTimer)
-    clearTimeout(sugTimer)
-    ++searchEpoch
-    sug.hidden = true
-  }
-  dlg.addEventListener('close', () => {
-    stopTimers()
-    ++importEpoch
-    activeImportController?.abort()
-    activeImportController = null
-    busyId = null
-    pendingLocal = null
-    $('#ytLocalBox').hidden = true
-    input.disabled = false
-    clear.disabled = false
-    input.value = ''
-    clear.hidden = true
-    renderResults([])
-    $('#ytStatus').textContent = 'Digite o nome de uma música ou artista.'
-  })
+
   input.addEventListener('input', () => {
-    if (busyId) return
-    stopTimers()
-    const q = input.value.trim()
-    clear.hidden = !input.value
-    pendingLocal = null
-    $('#ytLocalBox').hidden = true
-    renderResults([])
-    if (!q) {
-      $('#ytStatus').textContent = 'Digite o nome de uma música ou artista.'
+    const val = input.value
+    clear.hidden = !val
+    clearTimeout(sugTimer)
+    clearTimeout(searchTimer)
+
+    if (!val.trim()) {
+      sug.hidden = true
+      renderResults([])
+      $('#ytStatus').textContent = 'Digite algo para buscar no YouTube e carregar o áudio direto no player.'
       return
     }
-    $('#ytStatus').textContent = 'Preparando pesquisa…'
-    const epoch = searchEpoch
+
     sugTimer = setTimeout(async () => {
-      const list = await fetchSuggestions(q)
-      if (epoch === searchEpoch && dlg.open && input.value.trim() === q && document.activeElement === input) renderSuggestions(list)
+      const list = await fetchSuggestions(val.trim())
+      if (input.value.trim() === val.trim() && document.activeElement === input) {
+        renderSuggestions(list)
+      }
     }, 280)
-    searchTimer = setTimeout(() => runSearch(q), 650)
+
+    searchTimer = setTimeout(() => {
+      runSearch(val)
+    }, 650)
   })
-  form.addEventListener('submit', e => {
-    e.preventDefault()
-    if (busyId) return
-    stopTimers()
-    void runSearch(input.value)
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      clearTimeout(searchTimer)
+      runSearch(input.value)
+    }
   })
+
   clear.addEventListener('click', () => {
     input.value = ''
-    input.dispatchEvent(new Event('input'))
+    clear.hidden = true
+    sug.hidden = true
+    renderResults([])
+    $('#ytStatus').textContent = 'Digite algo para buscar no YouTube e carregar o áudio direto no player.'
     input.focus()
   })
+
   sug.addEventListener('click', e => {
     const li = e.target.closest('[data-sug]')
-    if (!li || busyId) return
-    input.value = li.dataset.sug
+    if (!li) return
+    const text = li.dataset.sug
+    input.value = text
     clear.hidden = false
-    stopTimers()
-    void runSearch(input.value)
+    sug.hidden = true
+    runSearch(text)
   })
+
   results.addEventListener('click', e => {
     const li = e.target.closest('[data-yt-idx]')
-    if (li) void selectTrack(Number(li.dataset.ytIdx))
-  })
-  local.addEventListener('change', async () => {
-    const file = local.files?.[0]
-    const item = pendingLocal
-    local.value = ''
-    if (!file || !item || busyId) return
-    busyId = item.id
-    const epoch = ++importEpoch
-    input.disabled = true
-    clear.disabled = true
-    try {
-      const cover = await getCover(item)
-      if (epoch === importEpoch && dlg.open) loadTemporary(file, item, cover)
-    } catch (err) {
-      console.warn('[Ouce/YouTube] Arquivo local inválido', err)
-      if (epoch === importEpoch) toast('Não consegui abrir esse arquivo.')
-    } finally {
-      if (epoch === importEpoch) {
-        busyId = null
-        input.disabled = false
-        clear.disabled = false
-      }
-    }
+    if (!li) return
+    selectTrack(+li.dataset.ytIdx)
   })
 }
